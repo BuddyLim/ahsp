@@ -1,3 +1,4 @@
+import json
 import sqlite3
 
 from ahsp.models import ProjectFinding
@@ -98,3 +99,93 @@ class ProjectStore:
             (project_id,),
         ).fetchall()
         return {**dict(row), "sources": [dict(s) for s in sources]}
+
+
+SCAN_COUNTERS = {"queries_run", "pages_fetched", "duplicates_skipped",
+                 "findings_extracted", "projects_created", "projects_updated"}
+
+
+class ScanStore:
+    def __init__(self, conn: sqlite3.Connection):
+        self._conn = conn
+
+    def create(self, cohort: list[str]) -> int:
+        cur = self._conn.execute(
+            "INSERT INTO scans (cohort) VALUES (?)", (json.dumps(cohort),))
+        self._conn.commit()
+        return cur.lastrowid
+
+    def get(self, scan_id: int) -> dict | None:
+        row = self._conn.execute(
+            "SELECT * FROM scans WHERE id = ?", (scan_id,)).fetchone()
+        if row is None:
+            return None
+        scan = dict(row)
+        scan["cohort"] = json.loads(scan["cohort"])
+        scan["errors"] = json.loads(scan["errors"])
+        return scan
+
+    def any_running(self) -> bool:
+        row = self._conn.execute(
+            "SELECT 1 FROM scans WHERE status = 'running' LIMIT 1").fetchone()
+        return row is not None
+
+    def increment(self, scan_id: int, counter: str) -> None:
+        if counter not in SCAN_COUNTERS:
+            raise ValueError(f"unknown scan counter: {counter}")
+        self._conn.execute(
+            f"UPDATE scans SET {counter} = {counter} + 1 WHERE id = ?", (scan_id,))
+        self._conn.commit()
+
+    def add_error(self, scan_id: int, message: str) -> None:
+        self._conn.execute(
+            "UPDATE scans SET errors = json_insert(errors, '$[#]', ?) WHERE id = ?",
+            (message, scan_id),
+        )
+        self._conn.commit()
+
+    def finish(self, scan_id: int, status: str) -> None:
+        self._conn.execute(
+            "UPDATE scans SET status = ?, finished_at = datetime('now') WHERE id = ?",
+            (status, scan_id),
+        )
+        self._conn.commit()
+
+
+class UsageLedger:
+    def __init__(self, conn: sqlite3.Connection):
+        self._conn = conn
+
+    def record(self, scan_id: int | None, query: str, credits: int = 1) -> None:
+        self._conn.execute(
+            "INSERT INTO search_usage (scan_id, query, credits) VALUES (?, ?, ?)",
+            (scan_id, query, credits),
+        )
+        self._conn.commit()
+
+    def month_to_date(self) -> int:
+        row = self._conn.execute(
+            "SELECT COALESCE(SUM(credits), 0) AS total FROM search_usage "
+            "WHERE strftime('%Y-%m', used_at) = strftime('%Y-%m', 'now')"
+        ).fetchone()
+        return row["total"]
+
+
+class AgencyScanState:
+    def __init__(self, conn: sqlite3.Connection):
+        self._conn = conn
+
+    def last_scanned(self) -> dict[str, str]:
+        rows = self._conn.execute(
+            "SELECT agency, last_scanned_at FROM agency_scan_state").fetchall()
+        return {r["agency"]: r["last_scanned_at"] for r in rows}
+
+    def mark_scanned(self, agencies: list[str]) -> None:
+        for agency in agencies:
+            self._conn.execute(
+                "INSERT INTO agency_scan_state (agency, last_scanned_at) "
+                "VALUES (?, datetime('now')) "
+                "ON CONFLICT(agency) DO UPDATE SET last_scanned_at = datetime('now')",
+                (agency,),
+            )
+        self._conn.commit()
