@@ -25,3 +25,18 @@ def url_hash(url: str) -> str:
 def content_hash(text: str) -> str:
     normalized = " ".join(text.split())
     return hashlib.sha256(normalized.encode()).hexdigest()
+
+
+def dedupe(state, documents, scans) -> dict:
+    stored = []
+    for page in state["pages"]:
+        hashed = content_hash(page["text"])
+        if documents.has_content_hash(hashed):
+            scans.increment(state["scan_id"], "duplicates_skipped")
+            continue
+        doc_id = documents.add(
+            url=page["url"], url_hash=page["url_hash"], content_hash=hashed,
+            title=page["title"], text=page["text"], scan_id=state["scan_id"],
+        )
+        stored.append({**page, "id": doc_id})
+    return {"documents": stored}
