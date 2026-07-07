@@ -1,3 +1,4 @@
+from ahsp.pipeline.errors import TavilyAuthError, is_tavily_auth_error
 from ahsp.pipeline.state import ScanState
 from ahsp.search_budget import SearchBudget
 from ahsp.store.repos import ScanStore
@@ -12,6 +13,8 @@ def search(state: ScanState, tavily, budget: SearchBudget, scans: ScanStore) -> 
         try:
             hits = tavily(query)
         except Exception as exc:
+            if is_tavily_auth_error(exc):
+                raise TavilyAuthError(str(exc)) from exc
             scans.add_error(state["scan_id"], f"search failed: {query}: {exc}")
             continue
         for hit in hits:
