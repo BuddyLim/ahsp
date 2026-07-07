@@ -21,6 +21,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/scans", status_code=202)
     def start_scan(background_tasks: BackgroundTasks):
+        # TODO: single-flight guard has a TOCTOU race — the any_running() check
+        # and scans.create() below are separate statements, so two near-simultaneous
+        # requests can both pass this check and start two scans. Harmless while the
+        # connection was thread-affined (a concurrent request crashed instead), but
+        # check_same_thread=False (see store/db.py) makes the window reachable. Close
+        # it with a BEGIN IMMEDIATE transaction or an app-level lock before exposing
+        # this to concurrent clients.
         if scans.any_running():
             raise HTTPException(409, "a scan is already running")
         if usage.month_to_date() + settings.tavily_budget_per_scan > settings.tavily_monthly_limit:

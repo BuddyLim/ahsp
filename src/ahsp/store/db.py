@@ -66,6 +66,10 @@ CREATE TABLE IF NOT EXISTS search_usage (
 
 
 def connect(db_path: str) -> sqlite3.Connection:
+    # check_same_thread=False lets FastAPI's threadpool handlers share this
+    # connection. Each store method is a single execute+commit, but compound
+    # check-then-write flows are NOT atomic across threads — see the TOCTOU
+    # TODO in main.py's start_scan.
     conn = sqlite3.connect(db_path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
