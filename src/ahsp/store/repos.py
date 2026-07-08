@@ -16,7 +16,9 @@ class DocumentStore:
             (url, url_hash, content_hash, title, text, scan_id),
         )
         self._conn.commit()
-        return cur.lastrowid
+        row_id = cur.lastrowid
+        assert row_id is not None
+        return row_id
 
     def has_url_hash(self, url_hash: str) -> bool:
         row = self._conn.execute(
@@ -43,7 +45,9 @@ class ProjectStore:
              int(needs_enrichment), finding.confidence),
         )
         self._conn.commit()
-        return cur.lastrowid
+        row_id = cur.lastrowid
+        assert row_id is not None
+        return row_id
 
     def update(self, project_id: int, finding: ProjectFinding,
                needs_enrichment: bool = False) -> None:
@@ -113,7 +117,9 @@ class ScanStore:
         cur = self._conn.execute(
             "INSERT INTO scans (cohort) VALUES (?)", (json.dumps(cohort),))
         self._conn.commit()
-        return cur.lastrowid
+        row_id = cur.lastrowid
+        assert row_id is not None
+        return row_id
 
     def get(self, scan_id: int) -> dict | None:
         row = self._conn.execute(

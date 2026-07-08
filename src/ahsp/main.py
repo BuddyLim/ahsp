@@ -38,7 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     agency_state = AgencyScanState(conn)
 
     @app.post("/scans", status_code=202)
-    def start_scan(background_tasks: BackgroundTasks):
+    def start_scan(background_tasks: BackgroundTasks) -> dict:
         # TODO: single-flight guard has a TOCTOU race — the any_running() check
         # and scans.create() below are separate statements, so two near-simultaneous
         # requests can both pass this check and start two scans. Harmless while the
@@ -58,7 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "cohort": [a["name"] for a in cohort]}
 
     @app.get("/scans/{scan_id}")
-    def get_scan(scan_id: int):
+    def get_scan(scan_id: int) -> dict:
         scan = scans.get(scan_id)
         if scan is None:
             raise HTTPException(404, "scan not found")
@@ -66,18 +66,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/projects")
     def list_projects(agency: str | None = None, status: str | None = None,
-                      q: str | None = None):
+                      q: str | None = None) -> list[dict]:
         return projects.list(agency=agency, status=status, q=q)
 
     @app.get("/projects/{project_id}")
-    def get_project(project_id: int):
+    def get_project(project_id: int) -> dict:
         project = projects.get(project_id)
         if project is None:
             raise HTTPException(404, "project not found")
         return project
 
     @app.get("/usage")
-    def get_usage():
+    def get_usage() -> dict:
         return {"month_to_date": usage.month_to_date(),
                 "monthly_limit": settings.tavily_monthly_limit,
                 "budget_per_scan": settings.tavily_budget_per_scan}

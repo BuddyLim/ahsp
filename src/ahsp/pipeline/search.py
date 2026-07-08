@@ -1,12 +1,14 @@
 from ahsp.pipeline.errors import TavilyAuthError, is_tavily_auth_error
+from ahsp.pipeline.protocols import TavilySearch
 from ahsp.pipeline.state import ScanState
 from ahsp.search_budget import SearchBudget
 from ahsp.store.repos import ScanStore
 
 
-def search(state: ScanState, tavily, budget: SearchBudget, scans: ScanStore) -> dict:
+def search(state: ScanState, tavily: TavilySearch, budget: SearchBudget,
+           scans: ScanStore) -> dict:
     results, seen_urls = [], set()
-    for query in state["queries"]:
+    for query in state.get("queries", []):
         if not budget.spend(query):
             break
         scans.increment(state["scan_id"], "queries_run")

@@ -5,6 +5,7 @@ import trafilatura
 from pypdf import PdfReader
 
 from ahsp.pipeline.dedupe import url_hash
+from ahsp.pipeline.protocols import HttpClient
 from ahsp.pipeline.state import ScanState
 from ahsp.store.repos import DocumentStore, ScanStore
 
@@ -29,9 +30,9 @@ def _extract_pdf(content: bytes) -> str:
 
 
 def fetch_extract(state: ScanState, documents: DocumentStore,
-                  scans: ScanStore, http) -> dict:
+                  scans: ScanStore, http: HttpClient) -> dict:
     pages = []
-    for result in state["search_results"]:
+    for result in state.get("search_results", []):
         url = result["url"]
         hashed = url_hash(url)
         if documents.has_url_hash(hashed):

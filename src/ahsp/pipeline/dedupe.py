@@ -1,6 +1,9 @@
 import hashlib
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+from ahsp.pipeline.state import ScanState
+from ahsp.store.repos import DocumentStore, ScanStore
+
 TRACKING_PARAM_PREFIXES = ("utm_",)
 TRACKING_PARAMS = {"fbclid", "gclid", "mc_cid", "mc_eid", "ref"}
 
@@ -27,9 +30,9 @@ def content_hash(text: str) -> str:
     return hashlib.sha256(normalized.encode()).hexdigest()
 
 
-def dedupe(state, documents, scans) -> dict:
+def dedupe(state: ScanState, documents: DocumentStore, scans: ScanStore) -> dict:
     stored = []
-    for page in state["pages"]:
+    for page in state.get("pages", []):
         hashed = content_hash(page["text"])
         if documents.has_content_hash(hashed):
             scans.increment(state["scan_id"], "duplicates_skipped")

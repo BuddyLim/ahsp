@@ -1,4 +1,5 @@
 from functools import partial
+from typing import cast
 
 import httpx
 from langchain.chat_models import init_chat_model
@@ -13,6 +14,7 @@ from ahsp.pipeline import plan_queries as plan_mod
 from ahsp.pipeline import relevance as relevance_mod
 from ahsp.pipeline import search as search_mod
 from ahsp.pipeline.distill import FollowupSearch, distill, make_extractor
+from ahsp.pipeline.protocols import HttpClient, StructuredLLM
 from ahsp.pipeline.state import ScanState
 from ahsp.search_budget import SearchBudget
 from ahsp.settings import Settings
@@ -64,14 +66,16 @@ def execute_scan(scan_id: int, cohort: list[dict], settings: Settings) -> None:
             UsageLedger(conn), scan_id, settings.tavily_budget_per_scan
         )
 
-        base_llm = init_chat_model(settings.model)
-        filter_llm = init_chat_model(settings.filter_model)
-        distill_llm = init_chat_model(settings.distill_model)
+        # LangChain / httpx expose looser interfaces than the pipeline consumes;
+        # cast to the narrow structural types the nodes actually depend on.
+        base_llm = cast(StructuredLLM, init_chat_model(settings.model))
+        filter_llm = cast(StructuredLLM, init_chat_model(settings.filter_model))
+        distill_llm = cast(StructuredLLM, init_chat_model(settings.distill_model))
 
         tavily_client = TavilySearch(max_results=5, search_depth="basic")
         tavily = lambda query: tavily_client.invoke({"query": query})["results"]
         followup = FollowupSearch(tavily, budget, settings.distill_max_followups)
-        http = httpx.Client(headers={"User-Agent": BROWSER_USER_AGENT})
+        http = cast(HttpClient, httpx.Client(headers={"User-Agent": BROWSER_USER_AGENT}))
 
         graph = build_graph(
             {

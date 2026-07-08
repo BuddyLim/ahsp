@@ -1,4 +1,5 @@
 from ahsp.models import RelevanceVerdict
+from ahsp.pipeline.protocols import StructuredLLM
 from ahsp.pipeline.state import ScanState
 from ahsp.pipeline.structured import invoke_structured
 from ahsp.store.repos import ScanStore
@@ -16,10 +17,10 @@ Article:
 """
 
 
-def relevance_filter(state: ScanState, llm, scans: ScanStore) -> dict:
+def relevance_filter(state: ScanState, llm: StructuredLLM, scans: ScanStore) -> dict:
     classifier = llm.with_structured_output(RelevanceVerdict)
     relevant = []
-    for doc in state["documents"]:
+    for doc in state.get("documents", []):
         prompt = RELEVANCE_PROMPT.format(title=doc["title"], text=doc["text"][:4000])
         try:
             verdict = invoke_structured(classifier, prompt)

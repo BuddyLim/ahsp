@@ -2,6 +2,7 @@ import json
 
 from ahsp.config import canonicalize_agency
 from ahsp.models import MergeDecision
+from ahsp.pipeline.protocols import StructuredLLM
 from ahsp.pipeline.state import ScanState
 from ahsp.pipeline.structured import invoke_structured
 from ahsp.store.repos import ProjectStore, ScanStore
@@ -19,10 +20,10 @@ announcements of one initiative are the same project.
 """
 
 
-def merge_projects(state: ScanState, llm, projects: ProjectStore,
-                   scans: ScanStore, agencies=None) -> dict:
+def merge_projects(state: ScanState, llm: StructuredLLM, projects: ProjectStore,
+                   scans: ScanStore, agencies: list[dict] | None = None) -> dict:
     decider = llm.with_structured_output(MergeDecision)
-    for item in state["findings"]:
+    for item in state.get("findings", []):
         finding = item["finding"]
         try:
             finding.agency = canonicalize_agency(finding.agency, agencies or [])
@@ -36,9 +37,10 @@ def merge_projects(state: ScanState, llm, projects: ProjectStore,
                 decision = MergeDecision(action="create")
 
             candidate_ids = {c["id"] for c in candidates}
-            if (decision.action == "update"
-                    and decision.existing_project_id in candidate_ids):
-                project_id = decision.existing_project_id
+            existing_id = decision.existing_project_id
+            if (decision.action == "update" and existing_id is not None
+                    and existing_id in candidate_ids):
+                project_id = existing_id
                 projects.update(project_id, finding,
                                 needs_enrichment=item["needs_enrichment"])
                 scans.increment(state["scan_id"], "projects_updated")

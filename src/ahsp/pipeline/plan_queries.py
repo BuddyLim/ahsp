@@ -1,4 +1,5 @@
 from ahsp.models import QueryPlan
+from ahsp.pipeline.protocols import StructuredLLM
 from ahsp.pipeline.state import ScanState
 from ahsp.pipeline.structured import invoke_structured
 
@@ -25,8 +26,8 @@ def _template_queries(cohort: list[dict]) -> list[str]:
             for agency in cohort for template in TOPIC_TEMPLATES]
 
 
-def plan_queries(state: ScanState, llm) -> dict:
-    cohort = state["cohort"]
+def plan_queries(state: ScanState, llm: StructuredLLM) -> dict:
+    cohort = state.get("cohort", [])
     max_queries = len(TOPIC_TEMPLATES) * len(cohort)
     agency_lines = "\n".join(
         f'- {a["name"]} (aliases: {", ".join(a["aliases"])})' for a in cohort)

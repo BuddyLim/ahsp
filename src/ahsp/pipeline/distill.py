@@ -1,6 +1,7 @@
 import json
 
 from ahsp.models import ProjectFinding
+from ahsp.pipeline.protocols import Extractor, StructuredLLM, TavilySearch
 from ahsp.pipeline.state import ScanState
 from ahsp.pipeline.structured import invoke_structured
 from ahsp.search_budget import SearchBudget
@@ -25,7 +26,7 @@ Article:
 class FollowupSearch:
     """Tavily follow-up tool for the distill agent, bounded per finding and per scan."""
 
-    def __init__(self, tavily, budget: SearchBudget, max_followups: int):
+    def __init__(self, tavily: TavilySearch, budget: SearchBudget, max_followups: int):
         self._tavily = tavily
         self._budget = budget
         self._max_followups = max_followups
@@ -44,7 +45,7 @@ class FollowupSearch:
         return json.dumps(self._tavily(query))
 
 
-def make_extractor(llm, followup: FollowupSearch):
+def make_extractor(llm: StructuredLLM, followup: FollowupSearch) -> Extractor:
     # Structured extraction via with_structured_output (function-calling) — the
     # prefill-free path plan_queries/relevance_filter use. create_react_agent's
     # response_format path prefilled an assistant message, which Claude 4.6+
@@ -64,9 +65,9 @@ def make_extractor(llm, followup: FollowupSearch):
     return extract
 
 
-def distill(state: ScanState, extractor, scans: ScanStore) -> dict:
+def distill(state: ScanState, extractor: Extractor, scans: ScanStore) -> dict:
     findings = []
-    for doc in state["relevant"]:
+    for doc in state.get("relevant", []):
         try:
             finding, needs_enrichment = extractor(doc)
         except Exception as exc:
