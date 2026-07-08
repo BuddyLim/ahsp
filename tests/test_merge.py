@@ -42,3 +42,32 @@ def test_updates_existing_project_on_merge_decision(conn):
     got = projects.get(pid)
     assert got["summary"] == "Expanded pilot" and got["needs_enrichment"] == 1
     assert scans.get(sid)["projects_updated"] == 1
+
+
+def test_canonicalization_merges_variant_agency_spellings(conn):
+    projects, scans = ProjectStore(conn), ScanStore(conn)
+    sid = scans.create(["MOH"])
+    agencies = [{"name": "Ministry of Health", "aliases": ["MOH"], "homepage": ""}]
+
+    def health_finding(agency, name="AI Triage", desc="Pilot"):
+        return ProjectFinding(agency=agency, project_name=name, status="planned",
+                              description=desc, confidence=0.8)
+
+    # First finding: no candidates yet -> created without LLM (agency canonicalized).
+    # Second finding (different spelling): candidates now match the canonical agency,
+    # so the LLM is consulted and returns "update".
+    llm = FakeStructuredLLM([MergeDecision(action="update", existing_project_id=1)])
+    state = {"scan_id": sid, "findings": [
+        {"finding": health_finding("Ministry of Health (MOH)"),
+         "document_id": add_doc(conn, 1), "needs_enrichment": False},
+        {"finding": health_finding("Ministry of Health", desc="Expanded pilot"),
+         "document_id": add_doc(conn, 2), "needs_enrichment": False},
+    ]}
+
+    merge_projects(state, llm, projects, scans, agencies=agencies)
+
+    rows = projects.list()
+    assert len(rows) == 1                                   # collapsed to one project
+    assert rows[0]["agency"] == "Ministry of Health"        # stored canonical form
+    got = scans.get(sid)
+    assert got["projects_created"] == 1 and got["projects_updated"] == 1

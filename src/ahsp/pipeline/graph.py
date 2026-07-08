@@ -5,6 +5,7 @@ from langchain.chat_models import init_chat_model
 from langchain_tavily import TavilySearch
 from langgraph.graph import END, START, StateGraph
 
+from ahsp.config import load_agencies
 from ahsp.pipeline import dedupe as dedupe_mod
 from ahsp.pipeline import fetch_extract as fetch_mod
 from ahsp.pipeline import merge as merge_mod
@@ -58,6 +59,7 @@ def execute_scan(scan_id: int, cohort: list[dict], settings: Settings) -> None:
     try:
         documents = DocumentStore(conn)
         projects = ProjectStore(conn)
+        agencies = load_agencies(settings.agencies_path)
         budget = SearchBudget(
             UsageLedger(conn), scan_id, settings.tavily_budget_per_scan
         )
@@ -94,6 +96,7 @@ def execute_scan(scan_id: int, cohort: list[dict], settings: Settings) -> None:
                     llm=distill_llm,
                     projects=projects,
                     scans=scans,
+                    agencies=agencies,
                 ),
             }
         )

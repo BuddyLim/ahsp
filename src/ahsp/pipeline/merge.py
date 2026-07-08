@@ -1,5 +1,6 @@
 import json
 
+from ahsp.config import canonicalize_agency
 from ahsp.models import MergeDecision
 from ahsp.pipeline.state import ScanState
 from ahsp.pipeline.structured import invoke_structured
@@ -19,11 +20,12 @@ announcements of one initiative are the same project.
 
 
 def merge_projects(state: ScanState, llm, projects: ProjectStore,
-                   scans: ScanStore) -> dict:
+                   scans: ScanStore, agencies=None) -> dict:
     decider = llm.with_structured_output(MergeDecision)
     for item in state["findings"]:
         finding = item["finding"]
         try:
+            finding.agency = canonicalize_agency(finding.agency, agencies or [])
             candidates = projects.candidates_for_agency(finding.agency)
             if candidates:
                 prompt = MERGE_PROMPT.format(
