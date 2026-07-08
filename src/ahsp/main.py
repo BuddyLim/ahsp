@@ -1,3 +1,6 @@
+import os
+
+from dotenv import dotenv_values
 from fastapi import BackgroundTasks, FastAPI, HTTPException
 
 from ahsp.config import load_agencies
@@ -8,7 +11,22 @@ from ahsp.store.db import connect
 from ahsp.store.repos import AgencyScanState, ProjectStore, ScanStore, UsageLedger
 
 
+def _export_provider_keys() -> None:
+    """Copy only the unprefixed third-party keys from .env into os.environ.
+
+    The Tavily and Anthropic libraries read their keys straight from os.environ,
+    but pydantic Settings only loads AHSP_-prefixed config — so nothing otherwise
+    exports these. We deliberately skip AHSP_* here: leaking prefixed config into
+    the global environment would break the hermetic settings tests. Existing env
+    vars win (never overridden), so a real shell export takes precedence over .env.
+    """
+    for key, value in dotenv_values(".env").items():
+        if value and not key.startswith("AHSP_") and key not in os.environ:
+            os.environ[key] = value
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
+    _export_provider_keys()
     settings = settings or Settings()
     app = FastAPI(title="ahsp — SG government AI landscape scanner")
     app.state.scan_runner = execute_scan
