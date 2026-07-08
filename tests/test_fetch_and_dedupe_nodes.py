@@ -7,8 +7,10 @@ HTML = "<html><body><article><p>MOH launches an AI triage pilot at polyclinics. 
 
 
 class FakeResponse:
-    def __init__(self, text):
+    def __init__(self, text, content: bytes = b"", headers: dict | None = None):
         self.text = text
+        self.content = content
+        self.headers = headers or {}
 
     def raise_for_status(self):
         pass
@@ -38,6 +40,43 @@ def test_fetch_extract_skips_seen_urls_and_failures(conn):
     scan = scans.get(sid)
     assert scan["duplicates_skipped"] == 1 and scan["pages_fetched"] == 1
     assert any("boom.sg" in e for e in scan["errors"])
+
+
+def test_fetch_extract_skips_unsupported_hosts(conn):
+    docs, scans = DocumentStore(conn), ScanStore(conn)
+    sid = scans.create(["MOH"])
+
+    class BoomIfCalled:
+        def get(self, *a, **k):
+            raise AssertionError("should not fetch a skipped host")
+
+    state = {"scan_id": sid, "search_results": [
+        {"url": "https://www.youtube.com/watch?v=x", "title": "vid"},
+        {"url": "https://www.facebook.com/SmartNationSG", "title": "fb"},
+    ]}
+    out = fetch_extract(state, docs, scans, BoomIfCalled())
+    assert out["pages"] == []
+    errs = scans.get(sid)["errors"]
+    assert len(errs) == 2 and all(e.startswith("skipped unsupported source:") for e in errs)
+
+
+def test_fetch_extract_routes_pdf_through_pdf_extractor(conn, monkeypatch):
+    from ahsp.pipeline import fetch_extract as fe
+    monkeypatch.setattr(fe, "_extract_pdf", lambda content: "MOH AI healthcare whitepaper text")
+    docs, scans = DocumentStore(conn), ScanStore(conn)
+    sid = scans.create(["MOH"])
+
+    class PdfHttp:
+        def get(self, url, follow_redirects=True, timeout=15.0):
+            return FakeResponse(text="", content=b"%PDF-1.4 ...",
+                                headers={"content-type": "application/pdf"})
+
+    out = fe.fetch_extract(
+        {"scan_id": sid, "search_results": [
+            {"url": "https://a.gov.sg/paper.pdf", "title": "Paper"}]},
+        docs, scans, PdfHttp())
+    assert [p["text"] for p in out["pages"]] == ["MOH AI healthcare whitepaper text"]
+    assert scans.get(sid)["pages_fetched"] == 1
 
 
 def test_dedupe_stores_new_content_only(conn):

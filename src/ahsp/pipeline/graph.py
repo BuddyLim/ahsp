@@ -24,6 +24,12 @@ from ahsp.store.repos import (
     UsageLedger,
 )
 
+# Realistic UA — the default python-httpx UA is 403'd by many news/reference sites.
+BROWSER_USER_AGENT = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/122.0 Safari/537.36"
+)
+
 NODE_ORDER = [
     "plan_queries",
     "search",
@@ -63,7 +69,7 @@ def execute_scan(scan_id: int, cohort: list[dict], settings: Settings) -> None:
         tavily_client = TavilySearch(max_results=5, search_depth="basic")
         tavily = lambda query: tavily_client.invoke({"query": query})["results"]
         followup = FollowupSearch(tavily, budget, settings.distill_max_followups)
-        http = httpx.Client()
+        http = httpx.Client(headers={"User-Agent": BROWSER_USER_AGENT})
 
         graph = build_graph(
             {
