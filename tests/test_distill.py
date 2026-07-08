@@ -1,9 +1,10 @@
 import json
 
 from ahsp.models import ProjectFinding
-from ahsp.pipeline.distill import FollowupSearch, distill
+from ahsp.pipeline.distill import FollowupSearch, distill, make_extractor
 from ahsp.search_budget import SearchBudget
 from ahsp.store.repos import ScanStore, UsageLedger
+from tests.fakes import FakeStructuredLLM
 
 
 def make_finding():
@@ -51,3 +52,18 @@ def test_distill_collects_findings_and_flags_enrichment(conn):
     assert out["findings"][1]["needs_enrichment"] is True
     scan = scans.get(sid)
     assert scan["findings_extracted"] == 2 and len(scan["errors"]) == 1
+
+
+def test_make_extractor_returns_structured_finding(conn):
+    sid = ScanStore(conn).create(["MOH"])
+    budget = SearchBudget(UsageLedger(conn), sid, per_scan_limit=5)
+    followup = FollowupSearch(lambda q: [], budget, max_followups=1)
+    llm = FakeStructuredLLM([make_finding()])
+
+    extract = make_extractor(llm, followup)
+    finding, needs_enrichment = extract(
+        {"id": 1, "url": "https://a.sg/1", "title": "t", "text": "MOH AI triage pilot"})
+
+    assert finding.project_name == "AI Triage"
+    assert needs_enrichment is False
+    assert len(llm.prompts[0]) > 0

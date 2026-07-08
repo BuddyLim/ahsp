@@ -1,10 +1,8 @@
 import json
 
-from langchain_core.tools import tool
-from langgraph.prebuilt import create_react_agent
-
 from ahsp.models import ProjectFinding
 from ahsp.pipeline.state import ScanState
+from ahsp.pipeline.structured import invoke_structured
 from ahsp.search_budget import SearchBudget
 from ahsp.store.repos import ScanStore
 
@@ -13,9 +11,8 @@ BUDGET_EXHAUSTED_REPLY = "Search budget exhausted. Answer with what you already 
 DISTILL_PROMPT = """Extract the Singapore government AI project described in \
 this article into the structured schema. Name the agency by its official name. \
 Status: "announced" (officially launched/confirmed), "planned" (committed but \
-not started), "speculative" (reported intent, unconfirmed). If key facts \
-(agency, status, timeline) are missing, you may use the search_web tool to \
-look them up — at most sparingly. Then produce the structured finding.
+not started), "speculative" (reported intent, unconfirmed). Base the finding \
+only on the article below; if a field is unknown, leave it null or empty.
 
 Title: {title}
 URL: {url}
@@ -48,20 +45,21 @@ class FollowupSearch:
 
 
 def make_extractor(llm, followup: FollowupSearch):
-    @tool
-    def search_web(query: str) -> str:
-        """Search the web for missing details about a government AI project."""
-        return followup(query)
-
-    agent = create_react_agent(llm, tools=[search_web],
-                               response_format=ProjectFinding)
+    # Structured extraction via with_structured_output (function-calling) — the
+    # prefill-free path plan_queries/relevance_filter use. create_react_agent's
+    # response_format path prefilled an assistant message, which Claude 4.6+
+    # rejects. Consequence: the bounded follow-up search tool is not wired in,
+    # so needs_enrichment is always False.
+    # TODO: reintroduce bounded follow-up search without assistant prefill if
+    # enrichment flagging is needed again.
+    structured = llm.with_structured_output(ProjectFinding)
 
     def extract(doc: dict) -> tuple[ProjectFinding, bool]:
         followup.reset()
         prompt = DISTILL_PROMPT.format(
             title=doc["title"], url=doc["url"], text=doc["text"][:8000])
-        result = agent.invoke({"messages": [("user", prompt)]})
-        return result["structured_response"], followup.denied
+        finding = invoke_structured(structured, prompt)
+        return finding, followup.denied
 
     return extract
 
