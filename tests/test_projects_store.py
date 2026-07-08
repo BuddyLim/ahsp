@@ -2,11 +2,11 @@ from ahsp.models import ProjectFinding
 from ahsp.store.repos import DocumentStore, ProjectStore
 
 
-def finding(**overrides):
-    base = dict(agency="IMDA", project_name="GenAI Sandbox", status="announced",
-                description="Sandbox for SMEs", confidence=0.9)
-    base.update(overrides)
-    return ProjectFinding(**base)
+def finding(**overrides) -> ProjectFinding:
+    base = ProjectFinding(agency="IMDA", project_name="GenAI Sandbox",
+                          status="announced", description="Sandbox for SMEs",
+                          confidence=0.9)
+    return base.model_copy(update=overrides)
 
 
 def test_create_list_get_with_sources(conn):
@@ -24,6 +24,7 @@ def test_create_list_get_with_sources(conn):
     assert len(projects.list(q="Sandbox")) == 1
 
     got = projects.get(pid)
+    assert got is not None
     assert got["name"] == "GenAI Sandbox"
     assert [s["url"] for s in got["sources"]] == ["https://x.sg/a"]
     assert projects.get(9999) is None
@@ -34,6 +35,7 @@ def test_update_and_candidates(conn):
     pid = projects.create(finding())
     projects.update(pid, finding(description="Expanded sandbox", status="planned"))
     got = projects.get(pid)
+    assert got is not None
     assert got["summary"] == "Expanded sandbox" and got["status"] == "planned"
 
     cands = projects.candidates_for_agency("IMDA")

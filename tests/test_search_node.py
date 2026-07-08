@@ -22,6 +22,7 @@ def test_search_respects_budget_and_dedupes(conn):
 
     assert out["search_results"] == [{"url": "https://a.sg/1", "title": "One"}]
     scan = scans.get(sid)
+    assert scan is not None
     assert scan["queries_run"] == 2          # q3 denied by budget
     assert any("q2" in e for e in scan["errors"])
 
@@ -52,7 +53,8 @@ def test_non_auth_error_is_logged_and_skipped(conn):
     out = search({"scan_id": sid, "queries": ["q1", "q2"]},
                  flaky_tavily, budget, scans)
     assert out["search_results"] == [{"url": "https://a.sg/1", "title": "One"}]
-    assert any("q1" in e for e in scans.get(sid)["errors"])
+    scan = scans.get(sid)
+    assert scan is not None and any("q1" in e for e in scan["errors"])
 
 
 def test_is_tavily_auth_error_predicate():

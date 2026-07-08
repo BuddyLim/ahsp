@@ -20,5 +20,6 @@ def test_keeps_only_relevant_documents(conn):
     out = relevance_filter({"scan_id": sid, "documents": docs(3)}, llm, scans)
 
     assert [d["id"] for d in out["relevant"]] == [0]
-    assert len(scans.get(sid)["errors"]) == 1
+    scan = scans.get(sid)
+    assert scan is not None and len(scan["errors"]) == 1
     assert len(llm.prompts[0]) < 4500  # text truncated

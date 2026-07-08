@@ -1,5 +1,6 @@
 from ahsp.pipeline.dedupe import dedupe, url_hash
 from ahsp.pipeline.fetch_extract import fetch_extract
+from ahsp.pipeline.state import ScanState
 from ahsp.store.repos import DocumentStore, ScanStore
 
 HTML = "<html><body><article><p>MOH launches an AI triage pilot at polyclinics. " \
@@ -29,7 +30,7 @@ def test_fetch_extract_skips_seen_urls_and_failures(conn):
     docs.add(url="https://seen.sg/a", url_hash=url_hash("https://seen.sg/a"),
              content_hash="c0", title="t", text="b", scan_id=None)
 
-    state = {"scan_id": sid, "search_results": [
+    state: ScanState = {"scan_id": sid, "search_results": [
         {"url": "https://seen.sg/a", "title": "Seen"},
         {"url": "https://boom.sg/x", "title": "Boom"},
         {"url": "https://new.sg/y", "title": "New"},
@@ -38,6 +39,7 @@ def test_fetch_extract_skips_seen_urls_and_failures(conn):
 
     assert [p["url"] for p in out["pages"]] == ["https://new.sg/y"]
     scan = scans.get(sid)
+    assert scan is not None
     assert scan["duplicates_skipped"] == 1 and scan["pages_fetched"] == 1
     assert any("boom.sg" in e for e in scan["errors"])
 
@@ -50,13 +52,15 @@ def test_fetch_extract_skips_unsupported_hosts(conn):
         def get(self, *a, **k):
             raise AssertionError("should not fetch a skipped host")
 
-    state = {"scan_id": sid, "search_results": [
+    state: ScanState = {"scan_id": sid, "search_results": [
         {"url": "https://www.youtube.com/watch?v=x", "title": "vid"},
         {"url": "https://www.facebook.com/SmartNationSG", "title": "fb"},
     ]}
     out = fetch_extract(state, docs, scans, BoomIfCalled())
     assert out["pages"] == []
-    errs = scans.get(sid)["errors"]
+    scan = scans.get(sid)
+    assert scan is not None
+    errs = scan["errors"]
     assert len(errs) == 2 and all(e.startswith("skipped unsupported source:") for e in errs)
 
 
@@ -76,7 +80,8 @@ def test_fetch_extract_routes_pdf_through_pdf_extractor(conn, monkeypatch):
             {"url": "https://a.gov.sg/paper.pdf", "title": "Paper"}]},
         docs, scans, PdfHttp())
     assert [p["text"] for p in out["pages"]] == ["MOH AI healthcare whitepaper text"]
-    assert scans.get(sid)["pages_fetched"] == 1
+    scan = scans.get(sid)
+    assert scan is not None and scan["pages_fetched"] == 1
 
 
 def test_dedupe_stores_new_content_only(conn):
@@ -89,4 +94,5 @@ def test_dedupe_stores_new_content_only(conn):
 
     out = dedupe({"scan_id": sid, "pages": [page, twin]}, docs, scans)
     assert len(out["documents"]) == 1 and "id" in out["documents"][0]
-    assert scans.get(sid)["duplicates_skipped"] == 1
+    scan = scans.get(sid)
+    assert scan is not None and scan["duplicates_skipped"] == 1

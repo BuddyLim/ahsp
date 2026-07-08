@@ -3,15 +3,15 @@ from fastapi.testclient import TestClient
 
 from ahsp.main import create_app
 from ahsp.models import ProjectFinding
-from ahsp.settings import Settings
 from ahsp.store.db import connect
 from ahsp.store.repos import DocumentStore, ProjectStore, ScanStore, UsageLedger
+from tests.conftest import make_settings
 
 
 @pytest.fixture
 def client(tmp_path):
-    settings = Settings(_env_file=None, db_path=str(tmp_path / "api.db"),
-                        agencies_path="config/agencies.yaml")
+    settings = make_settings(db_path=str(tmp_path / "api.db"),
+                             agencies_path="config/agencies.yaml")
 
     def stub_runner(scan_id, cohort, run_settings):
         conn = connect(run_settings.db_path)
@@ -66,9 +66,9 @@ def test_scan_refused_when_one_running(client):
 
 
 def test_scan_refused_when_monthly_budget_exhausted(tmp_path):
-    settings = Settings(_env_file=None, db_path=str(tmp_path / "b.db"),
-                        agencies_path="config/agencies.yaml",
-                        tavily_monthly_limit=10, tavily_budget_per_scan=30)
+    settings = make_settings(db_path=str(tmp_path / "b.db"),
+                             agencies_path="config/agencies.yaml",
+                             tavily_monthly_limit=10, tavily_budget_per_scan=30)
     app = create_app(settings)
     client = TestClient(app)
     refused = client.post("/scans")
@@ -77,8 +77,8 @@ def test_scan_refused_when_monthly_budget_exhausted(tmp_path):
 
 
 def test_usage_reflects_ledger(tmp_path):
-    settings = Settings(_env_file=None, db_path=str(tmp_path / "u.db"),
-                        agencies_path="config/agencies.yaml")
+    settings = make_settings(db_path=str(tmp_path / "u.db"),
+                             agencies_path="config/agencies.yaml")
     app = create_app(settings)
     client = TestClient(app)
     ledger_conn = connect(settings.db_path)

@@ -51,6 +51,7 @@ def test_distill_collects_findings_and_flags_enrichment(conn):
     assert out["findings"][0]["needs_enrichment"] is False
     assert out["findings"][1]["needs_enrichment"] is True
     scan = scans.get(sid)
+    assert scan is not None
     assert scan["findings_extracted"] == 2 and len(scan["errors"]) == 1
 
 

@@ -11,13 +11,13 @@ COHORT = [{"name": "IMDA", "aliases": ["IMDA"], "homepage": ""},
 
 def test_uses_llm_query_plan():
     llm = FakeStructuredLLM([QueryPlan(queries=["IMDA generative AI pilot"])])
-    out = plan_queries({"cohort": COHORT}, llm)
+    out = plan_queries({"scan_id": 0, "cohort": COHORT}, llm)
     assert out["queries"] == ["IMDA generative AI pilot"]
 
 
 def test_falls_back_to_templates_when_llm_fails():
     llm = FakeStructuredLLM([RuntimeError("boom"), RuntimeError("boom")])
-    out = plan_queries({"cohort": COHORT}, llm)
+    out = plan_queries({"scan_id": 0, "cohort": COHORT}, llm)
     assert len(out["queries"]) == len(COHORT) * len(TOPIC_TEMPLATES)
     assert any("IMDA" in q for q in out["queries"])
 

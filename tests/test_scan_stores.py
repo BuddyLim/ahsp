@@ -13,6 +13,7 @@ def test_scan_lifecycle(conn):
     scans.finish(sid, "completed")
 
     got = scans.get(sid)
+    assert got is not None
     assert got["cohort"] == ["IMDA", "MOH"]
     assert got["pages_fetched"] == 2
     assert got["errors"] == ["fetch failed: https://x"]
