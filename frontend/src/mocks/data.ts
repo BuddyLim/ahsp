@@ -33,7 +33,7 @@ type Seed = Omit<Project, "first_seen" | "last_updated"> & { hoursSince: number 
 const SEEDS: Seed[] = [
   {
     id: 1,
-    agency: "GovTech",
+    agency: "Government Technology Agency",
     name: "Pair — Whole-of-Government Assistant",
     status: "announced",
     confidence: 0.95,
@@ -46,7 +46,7 @@ const SEEDS: Seed[] = [
   },
   {
     id: 2,
-    agency: "IMDA",
+    agency: "Infocomm Media Development Authority",
     name: "AI Verify + Project Moonshot",
     status: "announced",
     confidence: 0.91,
@@ -59,7 +59,7 @@ const SEEDS: Seed[] = [
   },
   {
     id: 3,
-    agency: "IRAS",
+    agency: "Inland Revenue Authority of Singapore",
     name: "GST Return Anomaly Scoring",
     status: "announced",
     confidence: 0.79,
@@ -72,7 +72,7 @@ const SEEDS: Seed[] = [
   },
   {
     id: 4,
-    agency: "MAS",
+    agency: "Monetary Authority of Singapore",
     name: "GenAI Risk Framework for Finance",
     status: "announced",
     confidence: 0.88,
@@ -85,20 +85,20 @@ const SEEDS: Seed[] = [
   },
   {
     id: 5,
-    agency: "SPF",
+    agency: "Smart Nation Group",
     name: "ScamShield Call Classifier",
     status: "announced",
     confidence: 0.84,
     hoursSince: 20,
     summary:
-      "Real-time scam-call pattern classifier feeding the national ScamShield programme.",
+      "Real-time scam-call pattern classifier feeding the national ScamShield digital service.",
     timeline: null,
     budget_mentioned: null,
     needs_enrichment: 0,
   },
   {
     id: 6,
-    agency: "MOH",
+    agency: "Ministry of Health",
     name: "Clinical Note Summarisation Pilot",
     status: "planned",
     confidence: 0.72,
@@ -111,7 +111,7 @@ const SEEDS: Seed[] = [
   },
   {
     id: 7,
-    agency: "NEA",
+    agency: "National Environment Agency",
     name: "Dengue Cluster Forecasting",
     status: "planned",
     confidence: 0.71,
@@ -124,7 +124,7 @@ const SEEDS: Seed[] = [
   },
   {
     id: 8,
-    agency: "LTA",
+    agency: "Land Transport Authority",
     name: "Predictive Rail Fault Detection",
     status: "planned",
     confidence: 0.67,
@@ -137,7 +137,7 @@ const SEEDS: Seed[] = [
   },
   {
     id: 9,
-    agency: "HTX",
+    agency: "Home Team Science and Technology Agency",
     name: "Checkpoint Biometric Anomaly Detection",
     status: "planned",
     confidence: 0.63,
@@ -150,7 +150,7 @@ const SEEDS: Seed[] = [
   },
   {
     id: 10,
-    agency: "CPF",
+    agency: "Central Provident Fund Board",
     name: "Member Enquiry Chat Automation",
     status: "planned",
     confidence: 0.58,
@@ -163,7 +163,7 @@ const SEEDS: Seed[] = [
   },
   {
     id: 11,
-    agency: "MINDEF",
+    agency: "Defence Science and Technology Agency",
     name: "Multilingual OSINT Translation Engine",
     status: "speculative",
     confidence: 0.52,
@@ -176,7 +176,7 @@ const SEEDS: Seed[] = [
   },
   {
     id: 12,
-    agency: "DSTA",
+    agency: "Defence Science and Technology Agency",
     name: "Autonomous Signal Triage",
     status: "speculative",
     confidence: 0.41,
@@ -189,20 +189,20 @@ const SEEDS: Seed[] = [
   },
   {
     id: 13,
-    agency: "URA",
-    name: "Urban Massing Simulation Copilot",
+    agency: "Agency for Science, Technology and Research",
+    name: "Urban Systems Simulation Copilot",
     status: "speculative",
     confidence: 0.38,
     hoursSince: 168,
     // missingData in the mockup → both timeline and budget absent.
-    summary: "Urban massing simulation copilot.",
+    summary: "Generative massing-and-density simulation copilot for urban-systems research; scope unconfirmed.",
     timeline: null,
     budget_mentioned: null,
     needs_enrichment: 1,
   },
   {
     id: 14,
-    agency: "SNDGO",
+    agency: "Prime Minister's Office",
     name: "National AI Strategy 2.0 Sensemaking",
     status: "speculative",
     confidence: 0.35,
@@ -279,7 +279,7 @@ export function projectDetail(id: number): ProjectDetail | undefined {
 }
 
 // A representative cohort (5 agencies, matching AHSP_COHORT_SIZE).
-const COHORT = ["MOH", "LTA", "IRAS", "URA", "CPF"];
+const COHORT = ["MOH", "LTA", "IRAS", "MOE", "CPF"];
 
 /**
  * Three scan states keyed by id — running, completed-with-errors, and failed —
@@ -320,7 +320,7 @@ export const scans: Record<number, Scan> = {
     errors: [
       "HTX: fetch timed out after 3 retries (FETCH_TIMEOUT)",
       "MAS: search provider returned 429 (RATE_LIMITED)",
-      "URA: could not parse response body (PARSE_ERROR)",
+      "MOE: could not parse response body (PARSE_ERROR)",
     ],
   },
   103: {

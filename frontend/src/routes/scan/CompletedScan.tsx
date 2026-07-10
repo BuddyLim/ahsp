@@ -170,9 +170,13 @@ function ErrorRow({ raw }: { raw: string }) {
 function parseErrorRow(raw: string): { agency: string | null; text: string } {
   const colon = raw.indexOf(":");
   if (colon > 0) {
-    const prefix = raw.slice(0, colon).trim();
-    const match = AGENCIES.find((agency) => agency.toLowerCase() === prefix.toLowerCase());
-    if (match) return { agency: match, text: raw.slice(colon + 1).trim() };
+    const prefix = raw.slice(0, colon).trim().toLowerCase();
+    // Scan errors name their agency by short code ("HTX: …"); match that against
+    // either the canonical name or the alias, and label the row with the alias.
+    const match = AGENCIES.find(
+      (agency) => agency.alias.toLowerCase() === prefix || agency.name.toLowerCase() === prefix,
+    );
+    if (match) return { agency: match.alias, text: raw.slice(colon + 1).trim() };
   }
   return { agency: null, text: raw };
 }

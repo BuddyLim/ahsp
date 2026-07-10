@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { AgencyBadge } from "../../components/ui/AgencyBadge";
 import { StatusChip } from "../../components/ui/StatusChip";
 import { ConfidenceMeter } from "../../components/ui/ConfidenceMeter";
-import { codeForAgency } from "../../lib/agencies";
+import { aliasForAgency, codeForAgency } from "../../lib/agencies";
 import { relativeTime } from "../../lib/time";
 import type { Project } from "../../api/hooks/useProjects";
 
@@ -40,8 +40,9 @@ export function ProjectTableRow({ project }: { project: Project }) {
         <AgencyBadge code={codeForAgency(project.agency)} />
         <span
           className={`font-plex-mono text-[11.5px] font-medium text-text-secondary ${truncate}`}
+          title={project.agency}
         >
-          {project.agency}
+          {aliasForAgency(project.agency)}
         </span>
       </div>
 

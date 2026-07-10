@@ -1,6 +1,6 @@
 import { AgencyBadge } from "../../components/ui/AgencyBadge";
 import { StatusChip } from "../../components/ui/StatusChip";
-import { codeForAgency, fullNameForAgency } from "../../lib/agencies";
+import { aliasForAgency, codeForAgency, fullNameForAgency } from "../../lib/agencies";
 import { formatDay, relativeTime } from "../../lib/time";
 import type { ProjectDetail } from "../../api/hooks/useProject";
 
@@ -16,7 +16,7 @@ export function RecordHeader({ project }: { project: ProjectDetail }) {
       <div className="mb-[14px] flex items-center gap-[9px]">
         <AgencyBadge code={codeForAgency(project.agency)} />
         <span className="font-plex-mono text-[11.5px] font-medium text-text-secondary">
-          {project.agency}
+          {aliasForAgency(project.agency)}
         </span>
         <span className="text-[#D3CEC5]">·</span>
         <span className="text-[11.5px] text-[#9A958B]">{fullNameForAgency(project.agency)}</span>

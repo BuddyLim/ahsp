@@ -1,4 +1,4 @@
-import { fullNameForAgency } from "../../lib/agencies";
+import { aliasForAgency, fullNameForAgency } from "../../lib/agencies";
 import { formatDay, relativeTime } from "../../lib/time";
 import type { ProjectDetail } from "../../api/hooks/useProject";
 
@@ -20,7 +20,7 @@ function isAbsent(fact: Fact): fact is { label: string; absentLabel: string } {
 
 function factsFor(project: ProjectDetail): Fact[] {
   return [
-    { label: "Agency", value: fullNameForAgency(project.agency), note: project.agency },
+    { label: "Agency", value: fullNameForAgency(project.agency), note: aliasForAgency(project.agency) },
     {
       label: "Status",
       value: project.status.charAt(0).toUpperCase() + project.status.slice(1),

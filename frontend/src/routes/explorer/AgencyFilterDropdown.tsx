@@ -8,8 +8,18 @@ import { AGENCIES, codeForAgency } from "../../lib/agencies";
 const ALL = "All";
 const ALL_LABEL = "All agencies";
 
+// Each option carries the canonical `value` sent to the filter alongside the
+// display `label` and badge `code`. Agency options filter by the canonical full
+// `name` (so they match live backend data); the sentinel ALL clears the filter.
+type AgencyOption = { value: string; label: string; code: string };
+
+const OPTIONS: AgencyOption[] = [
+  { value: ALL, label: ALL_LABEL, code: "ALL" },
+  ...AGENCIES.map(({ name }) => ({ value: name, label: name, code: codeForAgency(name) })),
+];
+
 type AgencyFilterDropdownProps = {
-  /** Selected agency name, or "All". */
+  /** Selected canonical agency name, or "All". */
   value: string;
   onChange: (agency: string) => void;
 };
@@ -35,7 +45,6 @@ export function AgencyFilterDropdown({ value, onChange }: AgencyFilterDropdownPr
     return () => document.removeEventListener("mousedown", handleOutside);
   }, [isOpen]);
 
-  const options = [ALL, ...AGENCIES];
   const triggerCode = value === ALL ? "ALL" : codeForAgency(value);
   const triggerLabel = value === ALL ? ALL_LABEL : value;
 
@@ -53,7 +62,9 @@ export function AgencyFilterDropdown({ value, onChange }: AgencyFilterDropdownPr
         style={{ padding: "5px 9px 5px 8px", minWidth: 172 }}
       >
         <AgencyBadge code={triggerCode} />
-        <span className="flex-1 text-left">{triggerLabel}</span>
+        <span className="flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-left">
+          {triggerLabel}
+        </span>
         <svg
           className="flex-none"
           width="12"
@@ -73,22 +84,20 @@ export function AgencyFilterDropdown({ value, onChange }: AgencyFilterDropdownPr
           className="absolute left-0 z-30 overflow-y-auto rounded-card border border-border-control bg-surface-input shadow-dropdown"
           style={{ top: "calc(100% + 5px)", width: 230, maxHeight: 320, padding: 4 }}
         >
-          {options.map((agency) => {
-            const isActive = agency === value;
-            const code = agency === ALL ? "ALL" : codeForAgency(agency);
-            const label = agency === ALL ? ALL_LABEL : agency;
+          {OPTIONS.map((option) => {
+            const isActive = option.value === value;
             return (
               <button
-                key={agency}
+                key={option.value}
                 type="button"
-                onClick={() => select(agency)}
+                onClick={() => select(option.value)}
                 className={`flex w-full items-center gap-[9px] rounded-seg text-left font-plex-sans text-[12.5px] text-text-primary hover:bg-[#F7F6F3] ${
                   isActive ? "bg-[#F2F1EC]" : "bg-transparent"
                 }`}
                 style={{ padding: "6px 8px" }}
               >
-                <AgencyBadge code={code} />
-                <span className="flex-1">{label}</span>
+                <AgencyBadge code={option.code} />
+                <span className="flex-1">{option.label}</span>
                 {isActive && (
                   <svg
                     className="flex-none"
