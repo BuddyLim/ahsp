@@ -347,3 +347,27 @@ export const usage: Usage = {
   monthly_limit: 970,
   budget_per_scan: 30,
 };
+
+// The canonical 15-agency seed served by GET /agencies. Mirrors
+// config/agencies.yaml verbatim (order, names, aliases, homepages) so the mock
+// and live boundaries agree — the frontend resolver treats either as source of
+// truth for names/aliases.
+type Agency = components["schemas"]["Agency"];
+
+export const agencies: Agency[] = [
+  { name: "Prime Minister's Office", aliases: ["PMO"], homepage: "https://www.pmo.gov.sg" },
+  { name: "Smart Nation Group", aliases: ["SNG", "Smart Nation"], homepage: "https://www.smartnation.gov.sg" },
+  { name: "Infocomm Media Development Authority", aliases: ["IMDA"], homepage: "https://www.imda.gov.sg" },
+  { name: "Government Technology Agency", aliases: ["GovTech"], homepage: "https://www.tech.gov.sg" },
+  { name: "Ministry of Health", aliases: ["MOH"], homepage: "https://www.moh.gov.sg" },
+  { name: "Ministry of Education", aliases: ["MOE"], homepage: "https://www.moe.gov.sg" },
+  { name: "Ministry of Manpower", aliases: ["MOM"], homepage: "https://www.mom.gov.sg" },
+  { name: "Monetary Authority of Singapore", aliases: ["MAS"], homepage: "https://www.mas.gov.sg" },
+  { name: "Defence Science and Technology Agency", aliases: ["DSTA", "MINDEF"], homepage: "https://www.dsta.gov.sg" },
+  { name: "Home Team Science and Technology Agency", aliases: ["HTX"], homepage: "https://www.htx.gov.sg" },
+  { name: "Land Transport Authority", aliases: ["LTA"], homepage: "https://www.lta.gov.sg" },
+  { name: "National Environment Agency", aliases: ["NEA"], homepage: "https://www.nea.gov.sg" },
+  { name: "Inland Revenue Authority of Singapore", aliases: ["IRAS"], homepage: "https://www.iras.gov.sg" },
+  { name: "Central Provident Fund Board", aliases: ["CPF Board", "CPF"], homepage: "https://www.cpf.gov.sg" },
+  { name: "Agency for Science, Technology and Research", aliases: ["A*STAR", "ASTAR"], homepage: "https://www.a-star.edu.sg" },
+];

@@ -1,4 +1,5 @@
-import { aliasForAgency, fullNameForAgency } from "../../lib/agencies";
+import { useAgencyResolver } from "../../lib/AgencyContext";
+import type { AgencyResolver } from "../../lib/agencies";
 import { formatDay, relativeTime } from "../../lib/time";
 import type { ProjectDetail } from "../../api/hooks/useProject";
 
@@ -18,9 +19,13 @@ function isAbsent(fact: Fact): fact is { label: string; absentLabel: string } {
   return "absentLabel" in fact;
 }
 
-function factsFor(project: ProjectDetail): Fact[] {
+function factsFor(project: ProjectDetail, resolver: AgencyResolver): Fact[] {
   return [
-    { label: "Agency", value: fullNameForAgency(project.agency), note: aliasForAgency(project.agency) },
+    {
+      label: "Agency",
+      value: resolver.fullNameForAgency(project.agency),
+      note: resolver.aliasForAgency(project.agency),
+    },
     {
       label: "Status",
       value: project.status.charAt(0).toUpperCase() + project.status.slice(1),
@@ -41,13 +46,14 @@ function factsFor(project: ProjectDetail): Fact[] {
 }
 
 export function KeyFacts({ project }: { project: ProjectDetail }) {
+  const resolver = useAgencyResolver();
   return (
     <section>
       <div className="mb-[6px] text-[10px] font-medium uppercase tracking-[.11em] text-text-label">
         KEY FACTS
       </div>
       <div>
-        {factsFor(project).map((fact) => (
+        {factsFor(project, resolver).map((fact) => (
           <div
             key={fact.label}
             className="grid grid-cols-[150px_1fr] items-baseline gap-[18px] border-b border-border-row py-3"

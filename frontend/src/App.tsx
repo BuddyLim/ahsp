@@ -2,7 +2,7 @@ import { Route, Routes } from "react-router-dom";
 import { AgencyBadge } from "./components/ui/AgencyBadge";
 import { StatusChip } from "./components/ui/StatusChip";
 import { ConfidenceMeter } from "./components/ui/ConfidenceMeter";
-import { codeForAgency } from "./lib/agencies";
+import { useAgencyResolver } from "./lib/AgencyContext";
 import { ExplorerPage } from "./routes/explorer/ExplorerPage";
 import { ProjectDetailPage } from "./routes/detail/ProjectDetailPage";
 import { ScanMonitorPage } from "./routes/scan/ScanMonitorPage";
@@ -38,6 +38,7 @@ function Section({ label, children }: { label: string; children: React.ReactNode
  * design_handoff_ahsp/UI Kit.dc.html before building screens on top.
  */
 function PrimitivesGallery() {
+  const { codeForAgency } = useAgencyResolver();
   const agencies = ["GovTech", "IMDA", "MOH", "MAS", "SNDGO", "Unknown Agency"];
   const confidences = [0.95, 0.72, 0.58, 0.41, 0.2];
 

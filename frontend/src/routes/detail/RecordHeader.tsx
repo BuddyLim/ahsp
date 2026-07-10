@@ -1,6 +1,6 @@
 import { AgencyBadge } from "../../components/ui/AgencyBadge";
 import { StatusChip } from "../../components/ui/StatusChip";
-import { aliasForAgency, codeForAgency, fullNameForAgency } from "../../lib/agencies";
+import { useAgencyResolver } from "../../lib/AgencyContext";
 import { formatDay, relativeTime } from "../../lib/time";
 import type { ProjectDetail } from "../../api/hooks/useProject";
 
@@ -10,6 +10,7 @@ import type { ProjectDetail } from "../../api/hooks/useProject";
  * status + first-seen/last-updated strip. Everything above the two-column body.
  */
 export function RecordHeader({ project }: { project: ProjectDetail }) {
+  const { codeForAgency, aliasForAgency, fullNameForAgency } = useAgencyResolver();
   return (
     <header>
       {/* Provenance line */}

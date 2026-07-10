@@ -99,6 +99,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/agencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The canonical seed agency list, in config order
+         * @description Read-only view of config/agencies.yaml — the 15 agencies the scanner scopes to and the UI mirrors. The frontend keeps a copy embedded as an offline/first-paint fallback but this endpoint is the source of truth for names and aliases; the 2-letter badge monogram stays a frontend concern.
+         */
+        get: operations["listAgencies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -164,6 +184,14 @@ export interface components {
             month_to_date: number;
             monthly_limit: number;
             budget_per_scan: number;
+        };
+        /** @description One canonical seed agency from config/agencies.yaml. */
+        Agency: {
+            /** @description Canonical full name — the value the backend filters on. */
+            name: string;
+            /** @description Known short forms and alternate names (e.g. GovTech, MINDEF). */
+            aliases: string[];
+            homepage: string;
         };
     };
     responses: never;
@@ -331,6 +359,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Usage"];
+                };
+            };
+        };
+    };
+    listAgencies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The seed agencies, in config order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Agency"][];
                 };
             };
         };

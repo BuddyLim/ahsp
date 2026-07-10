@@ -1,6 +1,6 @@
 import type { Scan } from "../../api/hooks/useScan";
 import { AgencyBadge } from "../../components/ui/AgencyBadge";
-import { AGENCIES, codeForAgency } from "../../lib/agencies";
+import { useAgencyResolver } from "../../lib/AgencyContext";
 import { scanLabel, formatDuration } from "../../lib/scan";
 import { formatTimeOfDay } from "../../lib/time";
 import { ScanCardHeader } from "./ScanCardHeader";
@@ -138,7 +138,8 @@ function ErrorList({ errors, total }: { errors: string[]; total: number }) {
 }
 
 function ErrorRow({ raw }: { raw: string }) {
-  const { agency, text } = parseErrorRow(raw);
+  const { agencies, codeForAgency } = useAgencyResolver();
+  const { agency, text } = parseErrorRow(raw, agencies);
   return (
     <div className="flex gap-[12px] border-b border-[#F1EEE8] py-[12px]">
       {agency ? (
@@ -167,13 +168,16 @@ function ErrorRow({ raw }: { raw: string }) {
  * Only treats the prefix as an agency when it exactly matches a known one — so a
  * colon inside prose ("timeout: retry") won't be mistaken for an agency label.
  */
-function parseErrorRow(raw: string): { agency: string | null; text: string } {
+function parseErrorRow(
+  raw: string,
+  agencies: readonly { name: string; alias: string }[],
+): { agency: string | null; text: string } {
   const colon = raw.indexOf(":");
   if (colon > 0) {
     const prefix = raw.slice(0, colon).trim().toLowerCase();
     // Scan errors name their agency by short code ("HTX: …"); match that against
     // either the canonical name or the alias, and label the row with the alias.
-    const match = AGENCIES.find(
+    const match = agencies.find(
       (agency) => agency.alias.toLowerCase() === prefix || agency.name.toLowerCase() === prefix,
     );
     if (match) return { agency: match.alias, text: raw.slice(colon + 1).trim() };

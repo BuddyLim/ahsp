@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { AgencyBadge } from "../../components/ui/AgencyBadge";
 import { StatusChip } from "../../components/ui/StatusChip";
 import { ConfidenceMeter } from "../../components/ui/ConfidenceMeter";
-import { aliasForAgency, codeForAgency } from "../../lib/agencies";
+import { useAgencyResolver } from "../../lib/AgencyContext";
 import { relativeTime } from "../../lib/time";
 import type { Project } from "../../api/hooks/useProjects";
 
@@ -27,6 +27,7 @@ const truncate = "overflow-hidden text-ellipsis whitespace-nowrap";
  * summary gains a faint italic caveat rather than hiding the gap.
  */
 export function ProjectTableRow({ project }: { project: Project }) {
+  const { codeForAgency, aliasForAgency } = useAgencyResolver();
   const hasNoTimelineOrBudget = project.timeline === null && project.budgetMentioned === null;
 
   return (

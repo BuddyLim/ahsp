@@ -66,7 +66,8 @@ with `as any`.
 
 | Command | Purpose |
 |---|---|
-| `pnpm dev` | Vite dev server; MSW mocks auto-start in dev |
+| `pnpm dev` | Vite dev server against the **live backend** (via the `/api` proxy) |
+| `pnpm dev:mock` | Vite dev server against **MSW mocks** (offline, no backend) |
 | `pnpm gen:api` | Regenerate `src/api/schema.d.ts` from the slim spec |
 | `pnpm build` | Typecheck (app + node configs) then `vite build` |
 | `pnpm typecheck` | Typecheck only, zero-emit |
@@ -83,9 +84,11 @@ with `as any`.
 > e.g. `export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" && nvm use default && pnpm build`.
 > `default` resolves to Node v22 (`~/.nvm/versions/node/v22.16.0/bin`).
 
-## 7. Mock-first, then live
+## 7. Live by default, mocks on demand
 
-Phase 2 runs entirely against MSW (`src/mocks/`), seeded from the design
-handoff's sample datasets. The live backend is wired one route at a time in a
-later slice via the Vite dev proxy (`/api` → `http://127.0.0.1:8000`). Mock and
-live responses are shaped to the same slim spec so they're interchangeable.
+`pnpm dev` talks to the real backend through the Vite dev proxy
+(`/api` → `http://127.0.0.1:8000`), so start the backend first
+(`uv run uvicorn ahsp.main:app --port 8000`). `pnpm dev:mock` instead serves the
+MSW mocks in `src/mocks/` (seeded from the design handoff datasets) for offline
+work with no backend. Mock and live responses are shaped to the same slim spec,
+so they're interchangeable and the app code doesn't branch on which is active.

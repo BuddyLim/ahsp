@@ -159,6 +159,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Usage"
+  /agencies:
+    get:
+      operationId: listAgencies
+      summary: The canonical seed agency list, in config order
+      description: >
+        Read-only view of config/agencies.yaml — the 15 agencies the scanner
+        scopes to and the UI mirrors. The frontend keeps a copy embedded as an
+        offline/first-paint fallback but this endpoint is the source of truth for
+        names and aliases; the 2-letter badge monogram stays a frontend concern.
+      responses:
+        "200":
+          description: The seed agencies, in config order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Agency"
 components:
   schemas:
     ProjectStatus:
@@ -311,4 +329,20 @@ components:
           type: integer
         budget_per_scan:
           type: integer
+      additionalProperties: false
+    Agency:
+      type: object
+      description: One canonical seed agency from config/agencies.yaml.
+      required: [name, aliases, homepage]
+      properties:
+        name:
+          type: string
+          description: Canonical full name — the value the backend filters on.
+        aliases:
+          type: array
+          items:
+            type: string
+          description: Known short forms and alternate names (e.g. GovTech, MINDEF).
+        homepage:
+          type: string
       additionalProperties: false

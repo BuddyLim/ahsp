@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  // "false" runs the dev app against the real backend (through the /api proxy)
-  // instead of MSW. Any other value (or unset) keeps mocks on in dev.
+  // "true" runs the dev app against MSW mocks (offline, no backend). Any other
+  // value (or unset) talks to the real backend through the /api proxy.
   readonly VITE_USE_MOCKS?: string;
 }

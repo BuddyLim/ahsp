@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AgencyBadge } from "../../components/ui/AgencyBadge";
-import { AGENCIES, codeForAgency } from "../../lib/agencies";
+import { useAgencyResolver } from "../../lib/AgencyContext";
 
 // "All" is not a real agency, so it gets its own label/code rather than going
 // through codeForAgency. Kept local — no other screen has an "all agencies"
@@ -12,11 +12,6 @@ const ALL_LABEL = "All agencies";
 // display `label` and badge `code`. Agency options filter by the canonical full
 // `name` (so they match live backend data); the sentinel ALL clears the filter.
 type AgencyOption = { value: string; label: string; code: string };
-
-const OPTIONS: AgencyOption[] = [
-  { value: ALL, label: ALL_LABEL, code: "ALL" },
-  ...AGENCIES.map(({ name }) => ({ value: name, label: name, code: codeForAgency(name) })),
-];
 
 type AgencyFilterDropdownProps = {
   /** Selected canonical agency name, or "All". */
@@ -31,8 +26,19 @@ type AgencyFilterDropdownProps = {
  * Closes on outside mousedown.
  */
 export function AgencyFilterDropdown({ value, onChange }: AgencyFilterDropdownProps) {
+  const { agencies, codeForAgency } = useAgencyResolver();
   const [isOpen, setIsOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
+
+  // Options come from the live agency list (seed fallback), so the filter tracks
+  // the canonical set the backend actually returns.
+  const options = useMemo<AgencyOption[]>(
+    () => [
+      { value: ALL, label: ALL_LABEL, code: "ALL" },
+      ...agencies.map(({ name }) => ({ value: name, label: name, code: codeForAgency(name) })),
+    ],
+    [agencies, codeForAgency],
+  );
 
   useEffect(() => {
     if (!isOpen) return;
@@ -84,7 +90,7 @@ export function AgencyFilterDropdown({ value, onChange }: AgencyFilterDropdownPr
           className="absolute left-0 z-30 overflow-y-auto rounded-card border border-border-control bg-surface-input shadow-dropdown"
           style={{ top: "calc(100% + 5px)", width: 230, maxHeight: 320, padding: 4 }}
         >
-          {OPTIONS.map((option) => {
+          {options.map((option) => {
             const isActive = option.value === value;
             return (
               <button

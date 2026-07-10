@@ -1,30 +1,38 @@
 /**
- * The canonical agency model, mirrored from `config/agencies.yaml`.
+ * Agency identity resolution, mirrored from `config/agencies.yaml`.
  *
  * The backend canonicalizes every project's `agency` to a seed entry's full
  * `name` (see `src/ahsp/config.py::canonicalize_agency`); fresh scans store the
- * clean full name, with the short code kept only as an alias. The frontend keys
- * on that same canonical model so badges, the mono short code, and the agency
- * filter all resolve against real data.
+ * clean full name, with short forms kept only as aliases. The frontend keys on
+ * the same canonical model so badges, the mono short code, and the agency filter
+ * all resolve against real data.
  *
- * This table is embedded client-side because the API exposes no `GET /agencies`
- * endpoint (API_GAPS #1). It MUST be kept in sync with `config/agencies.yaml`:
- * order, names, and aliases are copied from there; the 2-letter `code` is a
- * display-only monogram (reusing the design handoff's where it overlaps).
+ * The canonical NAME + ALIAS table is now served by `GET /agencies` (API_GAPS
+ * #1 RESOLVED) and consumed via `useAgencies()` / `AgencyProvider`. The `SEED`
+ * below is retained only as the offline / first-paint / test fallback — it MUST
+ * stay in sync with `config/agencies.yaml` (order, names, aliases). The 2-letter
+ * badge `code` remains a frontend-owned display monogram (the backend has no
+ * such glyph), keyed here by canonical name.
+ *
+ * Resolution binds to the live list at runtime: build a resolver from the fetched
+ * agencies with `createAgencyResolver`, falling back to `SEED_AGENCIES`.
  */
-type AgencySeed = {
+
+/** The frontend-owned visual identity for a seed agency. */
+type AgencyVisual = {
   /** Canonical full name — the value the backend stores and filters on. */
   name: string;
   /** Short code shown as mono text beside the badge (PMO, HTX, …). */
   alias: string;
-  /** 2-letter badge monogram. */
+  /** 2-letter badge monogram — frontend display concern, not from the backend. */
   code: string;
 };
 
-// In seed order (matches config/agencies.yaml). DSTA also answers to MINDEF as
-// a secondary alias; that variant is handled by the normalized alias lookup
-// below rather than given its own row.
-const SEED: readonly AgencySeed[] = [
+// In seed order (matches config/agencies.yaml). `alias` is the preferred short
+// form to display, and `code` the badge monogram — both frontend visual choices
+// (e.g. "CPF" is shown even though the yaml lists "CPF Board" first). The full
+// alias list used for matching comes from SEED_AGENCIES / the live endpoint.
+const VISUALS: readonly AgencyVisual[] = [
   { name: "Prime Minister's Office", alias: "PMO", code: "PM" },
   { name: "Smart Nation Group", alias: "SNG", code: "SN" },
   { name: "Infocomm Media Development Authority", alias: "IMDA", code: "IM" },
@@ -42,11 +50,32 @@ const SEED: readonly AgencySeed[] = [
   { name: "Agency for Science, Technology and Research", alias: "A*STAR", code: "AS" },
 ];
 
-// Secondary aliases beyond the primary short code, in normalized form. DSTA's
-// procurement notices sometimes attribute work to MINDEF (see agencies.yaml).
-const EXTRA_ALIASES: Readonly<Record<string, string>> = {
-  mindef: "Defence Science and Technology Agency",
+/** The name + alias table a resolver matches against — the `GET /agencies` shape. */
+export type AgencyRecord = {
+  name: string;
+  aliases: readonly string[];
 };
+
+// The offline / first-paint / test fallback for GET /agencies. Mirrors
+// config/agencies.yaml verbatim, including secondary aliases (DSTA↔MINDEF,
+// CPF Board, Smart Nation) so offline resolution matches those variants too.
+export const SEED_AGENCIES: readonly AgencyRecord[] = [
+  { name: "Prime Minister's Office", aliases: ["PMO"] },
+  { name: "Smart Nation Group", aliases: ["SNG", "Smart Nation"] },
+  { name: "Infocomm Media Development Authority", aliases: ["IMDA"] },
+  { name: "Government Technology Agency", aliases: ["GovTech"] },
+  { name: "Ministry of Health", aliases: ["MOH"] },
+  { name: "Ministry of Education", aliases: ["MOE"] },
+  { name: "Ministry of Manpower", aliases: ["MOM"] },
+  { name: "Monetary Authority of Singapore", aliases: ["MAS"] },
+  { name: "Defence Science and Technology Agency", aliases: ["DSTA", "MINDEF"] },
+  { name: "Home Team Science and Technology Agency", aliases: ["HTX"] },
+  { name: "Land Transport Authority", aliases: ["LTA"] },
+  { name: "National Environment Agency", aliases: ["NEA"] },
+  { name: "Inland Revenue Authority of Singapore", aliases: ["IRAS"] },
+  { name: "Central Provident Fund Board", aliases: ["CPF Board", "CPF"] },
+  { name: "Agency for Science, Technology and Research", aliases: ["A*STAR", "ASTAR"] },
+];
 
 /**
  * Normalize an agency string the way the backend's `_norm` does, so canonical
@@ -65,73 +94,94 @@ function normalize(value: string): string {
     .trim();
 }
 
-const BY_NORMALIZED_NAME = new Map(SEED.map((entry) => [normalize(entry.name), entry]));
-const BY_NORMALIZED_ALIAS = new Map<string, AgencySeed>([
-  ...SEED.map((entry) => [normalize(entry.alias), entry] as const),
-  ...Object.entries(EXTRA_ALIASES).map(
-    ([alias, name]) => [normalize(alias), BY_NORMALIZED_NAME.get(normalize(name))!] as const,
-  ),
-]);
+// The frontend-owned display identity keyed by normalized canonical name. Names
+// that resolve to a seed agency pick up its badge monogram and preferred short
+// code; agencies outside the seed degrade to a first-two-letters monogram.
+const VISUAL_BY_NORMALIZED_NAME = new Map(
+  VISUALS.map((visual) => [normalize(visual.name), visual]),
+);
+
+/** Resolver over a live (or seed-fallback) agency list. */
+export type AgencyResolver = {
+  /** 2-letter badge monogram for an agency string. */
+  codeForAgency(agency: string): string;
+  /** Short code (PMO, HTX, …) shown as mono text beside the badge. */
+  aliasForAgency(agency: string): string;
+  /** Canonical full name, or the input trimmed when unknown. */
+  fullNameForAgency(agency: string): string;
+  /** The agencies in list order, as `{ name, alias }` for filters and lists. */
+  agencies: readonly { name: string; alias: string }[];
+};
 
 /**
- * Resolve a free-text agency string to its canonical seed entry, or `undefined`
- * when it matches none. Lookup order mirrors the backend's `canonicalize_agency`:
+ * Build a resolver bound to a specific agency list (the live `GET /agencies`
+ * response, or `SEED_AGENCIES` offline). Name/alias matching comes from the
+ * given records; the badge monogram and preferred short code come from the
+ * frontend-owned `VISUALS`, degrading gracefully for agencies outside the seed.
  *
+ * Match order mirrors the backend's `canonicalize_agency`:
  *   1. exact canonical full-name match (normalized)
  *   2. alias match (normalized) — catches bare short forms and MINDEF
- *   3. a single, unambiguous parenthetical alias in the string — graceful
- *      degradation for stale live rows like "Home Team Science & Technology
- *      Agency (HTX)" whose name half fails to match but whose "(HTX)" does
- *
- * Because `normalize` already strips parentheticals, most canonical-name
- * variants resolve at step 1; step 3 only fires when the name half is unknown.
+ *   3. a single, unambiguous parenthetical alias — graceful degradation for
+ *      stale rows like "Home Team Science & Technology Agency (HTX)" whose name
+ *      half fails to match but whose "(HTX)" does
  */
-function resolveAgency(agency: string): AgencySeed | undefined {
-  const normalized = normalize(agency);
-  const byName = BY_NORMALIZED_NAME.get(normalized);
-  if (byName) return byName;
-
-  const byAlias = BY_NORMALIZED_ALIAS.get(normalized);
-  if (byAlias) return byAlias;
-
-  const parentheticals = [...agency.matchAll(/\(([^)]*)\)/g)].map((match) => match[1].trim());
-  if (parentheticals.length === 1) {
-    return BY_NORMALIZED_ALIAS.get(normalize(parentheticals[0]));
+export function createAgencyResolver(records: readonly AgencyRecord[]): AgencyResolver {
+  const byNormalizedName = new Map<string, AgencyRecord>();
+  const byNormalizedAlias = new Map<string, AgencyRecord>();
+  for (const record of records) {
+    byNormalizedName.set(normalize(record.name), record);
+    for (const alias of record.aliases) {
+      byNormalizedAlias.set(normalize(alias), record);
+    }
   }
-  return undefined;
-}
 
-/**
- * 2-letter badge monogram for an agency. Falls back to the first two letters
- * (uppercased) for agencies outside the seed — an approximation, since the live
- * `agency` field is free text (API_GAPS #1).
- */
-export function codeForAgency(agency: string): string {
-  return resolveAgency(agency)?.code ?? agency.trim().slice(0, 2).toUpperCase();
-}
+  function resolve(agency: string): AgencyRecord | undefined {
+    const normalized = normalize(agency);
+    const byName = byNormalizedName.get(normalized);
+    if (byName) return byName;
+    const byAlias = byNormalizedAlias.get(normalized);
+    if (byAlias) return byAlias;
 
-/**
- * Short code (PMO, HTX, …) shown as the mono text beside the badge. Falls back
- * to the resolved 2-letter monogram when the agency is unknown.
- */
-export function aliasForAgency(agency: string): string {
-  return resolveAgency(agency)?.alias ?? codeForAgency(agency);
-}
+    const parentheticals = [...agency.matchAll(/\(([^)]*)\)/g)].map((m) => m[1].trim());
+    if (parentheticals.length === 1) {
+      return byNormalizedAlias.get(normalize(parentheticals[0]));
+    }
+    return undefined;
+  }
 
-/**
- * Canonical full name for an agency: identity when already canonical, expansion
- * of a bare alias, else the input trimmed (unknown agencies are left as written,
- * matching the backend).
- */
-export function fullNameForAgency(agency: string): string {
-  return resolveAgency(agency)?.name ?? agency.trim();
-}
+  function displayAlias(record: AgencyRecord): string {
+    // Prefer the frontend's short form; else the first known alias, else fall
+    // back to the monogram so nothing renders blank.
+    return (
+      VISUAL_BY_NORMALIZED_NAME.get(normalize(record.name))?.alias ??
+      record.aliases[0] ??
+      record.name.trim().slice(0, 2).toUpperCase()
+    );
+  }
 
-/**
- * The 15 canonical agencies in seed order, for the Explorer's filter dropdown.
- * The dropdown filters by the canonical `name` (so it matches live data) while
- * it may display the `alias`.
- */
-export const AGENCIES: readonly { name: string; alias: string }[] = SEED.map(
-  ({ name, alias }) => ({ name, alias }),
-);
+  function codeForAgency(agency: string): string {
+    const record = resolve(agency);
+    const source = record?.name ?? agency;
+    return (
+      VISUAL_BY_NORMALIZED_NAME.get(normalize(source))?.code ??
+      source.trim().slice(0, 2).toUpperCase()
+    );
+  }
+
+  function aliasForAgency(agency: string): string {
+    const record = resolve(agency);
+    return record ? displayAlias(record) : codeForAgency(agency);
+  }
+
+  function fullNameForAgency(agency: string): string {
+    return resolve(agency)?.name ?? agency.trim();
+  }
+
+  const agencies = records.map((record) => ({
+    name: record.name,
+    alias: displayAlias(record),
+  }));
+
+  return { codeForAgency, aliasForAgency, fullNameForAgency, agencies };
+}

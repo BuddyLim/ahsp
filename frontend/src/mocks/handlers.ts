@@ -1,6 +1,7 @@
 import { http, HttpResponse } from "msw";
 import type { components } from "../api/schema";
 import {
+  agencies,
   projectDetail,
   projects,
   RUNNING_SCAN_ID,
@@ -113,4 +114,8 @@ export const handlers = [
   }),
 
   http.get("/api/usage", () => HttpResponse.json(usage)),
+
+  // The canonical agency list (resolved API_GAPS #1), in config order. The
+  // frontend seeds the same 15 as an offline fallback and refreshes from here.
+  http.get("/api/agencies", () => HttpResponse.json(agencies)),
 ];
