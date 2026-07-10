@@ -13,6 +13,9 @@ const queryClient = new QueryClient();
 // worker is listening.
 async function enableMocksInDev(): Promise<void> {
   if (!import.meta.env.DEV) return;
+  // Phase 3 seam: `VITE_USE_MOCKS=false pnpm dev` skips the worker so requests
+  // fall through the /api proxy to the real backend, one env flip — no code edit.
+  if (import.meta.env.VITE_USE_MOCKS === "false") return;
   const { worker } = await import("./mocks/browser");
   await worker.start({ onUnhandledRequest: "bypass" });
 }
