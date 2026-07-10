@@ -133,6 +133,19 @@ def test_scan_refused_when_monthly_budget_exhausted(tmp_path):
     assert refused.json()["detail"] == "monthly search budget exhausted"
 
 
+def test_list_agencies_returns_full_seed(client):
+    listed = client.get("/agencies")
+    assert listed.status_code == 200
+    agencies = listed.json()
+    # The canonical seed carries all 15 tracked agencies, in config order.
+    assert len(agencies) == 15
+    for agency in agencies:
+        assert set(agency.keys()) == {"name", "aliases", "homepage"}
+        assert isinstance(agency["name"], str)
+        assert isinstance(agency["aliases"], list)
+        assert isinstance(agency["homepage"], str)
+
+
 def test_usage_reflects_ledger(tmp_path):
     settings = make_settings(db_path=str(tmp_path / "u.db"),
                              agencies_path="config/agencies.yaml")

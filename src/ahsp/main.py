@@ -92,6 +92,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "monthly_limit": settings.tavily_monthly_limit,
                 "budget_per_scan": settings.tavily_budget_per_scan}
 
+    @app.get("/agencies")
+    def list_agencies() -> list[dict]:
+        # The seed config is the canonical agency list the scanner scopes to and
+        # the UI mirrors; serve it straight from config/agencies.yaml (not the DB)
+        # so the endpoint never drifts from what scans actually cover.
+        return load_agencies(settings.agencies_path)
+
     return app
 
 
