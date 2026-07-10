@@ -131,6 +131,27 @@ class ScanStore:
         scan["errors"] = json.loads(scan["errors"])
         return scan
 
+    def list_recent(self, status: str | None, limit: int) -> list[dict]:
+        # Same row shape as get() — cohort/errors are JSON-decoded per row — so a
+        # client can treat the first element as the latest scan without a second call.
+        clauses, params = [], []
+        if status:
+            clauses.append("status = ?"); params.append(status)
+        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        params.append(limit)
+        rows = self._conn.execute(
+            # id tiebreaks within a started_at second (default is second-precision),
+            # so newest-first is deterministic even for scans started back-to-back.
+            f"SELECT * FROM scans {where} ORDER BY started_at DESC, id DESC LIMIT ?", params
+        ).fetchall()
+        scans = []
+        for row in rows:
+            scan = dict(row)
+            scan["cohort"] = json.loads(scan["cohort"])
+            scan["errors"] = json.loads(scan["errors"])
+            scans.append(scan)
+        return scans
+
     def any_running(self) -> bool:
         row = self._conn.execute(
             "SELECT 1 FROM scans WHERE status = 'running' LIMIT 1").fetchone()

@@ -54,6 +54,55 @@ def test_scan_to_projects_flow(client):
     assert client.get("/projects/999").status_code == 404
 
 
+def _complete_runner(scan_id, cohort, run_settings):
+    """Mark a scan completed without inserting documents.
+
+    The default `client` stub writes a fixed-hash document and so can only run
+    once; these list tests need several scans, so they finish without side effects.
+    """
+    conn = connect(run_settings.db_path)
+    ScanStore(conn).finish(scan_id, "completed")
+    conn.close()
+
+
+def test_list_scans_returns_empty_when_none(client):
+    assert client.get("/scans").json() == []
+
+
+def test_list_scans_returns_scans_newest_first(client):
+    client.app.state.scan_runner = _complete_runner
+    first = client.post("/scans").json()["id"]
+    second = client.post("/scans").json()["id"]
+
+    listed = client.get("/scans").json()
+    assert [s["id"] for s in listed] == [second, first]
+    # Same shape as GET /scans/{id}: cohort/errors are JSON-decoded, not strings.
+    assert isinstance(listed[0]["cohort"], list)
+    assert isinstance(listed[0]["errors"], list)
+
+
+def test_list_scans_filters_by_status(client):
+    def hang_runner(scan_id, cohort, run_settings):
+        pass  # leaves the scan in 'running'
+
+    client.app.state.scan_runner = _complete_runner
+    completed_id = client.post("/scans").json()["id"]
+    client.app.state.scan_runner = hang_runner
+    running_id = client.post("/scans").json()["id"]
+
+    running = client.get("/scans", params={"status": "running"}).json()
+    assert [s["id"] for s in running] == [running_id]
+    completed = client.get("/scans", params={"status": "completed"}).json()
+    assert [s["id"] for s in completed] == [completed_id]
+
+
+def test_list_scans_caps_rows_to_limit(client):
+    client.app.state.scan_runner = _complete_runner
+    for _ in range(3):
+        client.post("/scans")
+    assert len(client.get("/scans", params={"limit": 2}).json()) == 2
+
+
 def test_scan_refused_when_one_running(client):
     def hang_runner(scan_id, cohort, run_settings):
         pass  # leaves the scan in 'running'

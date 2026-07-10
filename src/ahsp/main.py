@@ -57,6 +57,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"id": scan_id, "status": "running",
                 "cohort": [a["name"] for a in cohort]}
 
+    @app.get("/scans")
+    def list_scans(status: str | None = None, limit: int = 20) -> list[dict]:
+        # One general endpoint covers latest (first element), "is a scan running"
+        # (?status=running) and history — no special-purpose /scans/latest route.
+        return scans.list_recent(status=status, limit=min(limit, 100))
+
     @app.get("/scans/{scan_id}")
     def get_scan(scan_id: int) -> dict:
         scan = scans.get(scan_id)
