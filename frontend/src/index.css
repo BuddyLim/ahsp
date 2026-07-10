@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Design tokens that must live as real CSS custom properties (not just Tailwind
+ * theme values): the accent is themeable at runtime and the keyframe animations
+ * are referenced by the design system. Everything colour-static lives in
+ * tailwind.config.ts instead.
+ */
+:root {
+  /* The one themeable accent. Swap these two vars to retheme a screen
+   * (blue #2B4ED0 default · green #1F6F5C · red #9A3B2E). */
+  --ahsp-accent: #2b4ed0;
+  --ahsp-accent-hover: #1d3aa6;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background: theme("colors.surface.app");
+    color: theme("colors.text.primary");
+    font-family: theme("fontFamily.plex-sans");
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Selection highlight per the handoff. */
+  ::selection {
+    background: #dde3f7;
+  }
+
+  /*
+   * The mockups use `outline: none` and ship no focus ring. That fails
+   * keyboard accessibility, so we add a visible ring for keyboard users only
+   * (:focus-visible), leaving mouse interaction visually unchanged.
+   */
+  :focus-visible {
+    outline: 2px solid var(--ahsp-accent);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+}
+
+/*
+ * Keyframes are also declared in tailwind.config.ts so `animate-ahsp-*`
+ * utilities work; these standalone declarations let raw CSS / inline styles
+ * reference them too. Names match the handoff exactly.
+ */
+@keyframes ahsp-scan {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(560%);
+  }
+}
+
+@keyframes ahsp-shimmer {
+  0% {
+    background-position: 180% 0;
+  }
+  100% {
+    background-position: -180% 0;
+  }
+}
+
+@keyframes ahsp-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.28;
+  }
+}
+
+@keyframes ahsp-poll {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.6);
+    opacity: 0.4;
+  }
+}
