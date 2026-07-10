@@ -1,7 +1,7 @@
 import os
 
 from dotenv import dotenv_values
-from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query
 
 from ahsp.config import load_agencies
 from ahsp.pipeline.graph import execute_scan
@@ -58,10 +58,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "cohort": [a["name"] for a in cohort]}
 
     @app.get("/scans")
-    def list_scans(status: str | None = None, limit: int = 20) -> list[dict]:
+    def list_scans(status: str | None = None,
+                   limit: int = Query(20, ge=1, le=100)) -> list[dict]:
         # One general endpoint covers latest (first element), "is a scan running"
         # (?status=running) and history — no special-purpose /scans/latest route.
-        return scans.list_recent(status=status, limit=min(limit, 100))
+        # ge/le are enforced here (not clamped in the repo) because SQLite reads a
+        # negative LIMIT as unbounded — a silent min(limit, 100) would let
+        # ?limit=-1 dump the whole table. Out-of-range input gets a 422 instead.
+        return scans.list_recent(status=status, limit=limit)
 
     @app.get("/scans/{scan_id}")
     def get_scan(scan_id: int) -> dict:

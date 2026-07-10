@@ -103,6 +103,14 @@ def test_list_scans_caps_rows_to_limit(client):
     assert len(client.get("/scans", params={"limit": 2}).json()) == 2
 
 
+def test_list_scans_rejects_out_of_range_limit(client):
+    # A negative limit must not slip through — SQLite treats LIMIT -1 as unbounded,
+    # so silently clamping only the upper end would dump the whole table.
+    assert client.get("/scans", params={"limit": -1}).status_code == 422
+    assert client.get("/scans", params={"limit": 0}).status_code == 422
+    assert client.get("/scans", params={"limit": 101}).status_code == 422
+
+
 def test_scan_refused_when_one_running(client):
     def hang_runner(scan_id, cohort, run_settings):
         pass  # leaves the scan in 'running'
