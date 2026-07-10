@@ -9,6 +9,18 @@ import {
 } from "./data";
 
 type ProjectStatus = components["schemas"]["ProjectStatus"];
+type ScanStatus = components["schemas"]["ScanStatus"];
+
+// The mock tracks whether a scan is in flight so the running/blocked flows are
+// exercisable end-to-end: the first POST starts the running fixture; a second
+// POST while it's live returns the busy 409 (routing the UI to the blocked-
+// running state). A page reload resets this — there's no persistence.
+let runningScanId: number | null = null;
+
+// Newest-first, matching the backend's list_recent ordering (started_at desc).
+const scansNewestFirst = Object.values(scans).sort(
+  (a, b) => b.started_at.localeCompare(a.started_at),
+);
 
 // All handlers answer under the client's `/api` base; responses are shaped to
 // the slim spec so the mock and live boundaries stay interchangeable. Error
@@ -25,14 +37,39 @@ function isProjectStatus(value: string | null): value is ProjectStatus {
 }
 
 export const handlers = [
-  // Mirrors POST /scans success: returns the lighter accepted object for the
-  // in-progress run. (Budget/busy 409s aren't modelled in the happy-path mock.)
+  // Start a scan. Refused with the busy 409 when one is already running (the
+  // distinct "budget" 409 is exercised by the /scan/blocked/budget route and the
+  // client-side pre-empt gate; the seeded usage has ample credits). On success
+  // the running fixture becomes the in-flight run.
   http.post("/api/scans", () => {
+    if (runningScanId !== null) {
+      return HttpResponse.json({ detail: "a scan is already running" }, { status: 409 });
+    }
+    runningScanId = RUNNING_SCAN_ID;
     const running = scans[RUNNING_SCAN_ID];
     return HttpResponse.json(
       { id: running.id, status: "running" as const, cohort: running.cohort },
       { status: 202 },
     );
+  }),
+
+  // The scan index (resolved API_GAPS #2), newest-first. `?status=running`
+  // reflects the tracked in-flight run so the Explorer and blocked-running state
+  // can discover it; other statuses filter the seeded terminal scans.
+  http.get("/api/scans", ({ request }) => {
+    const url = new URL(request.url);
+    const status = url.searchParams.get("status") as ScanStatus | null;
+    const limitParam = url.searchParams.get("limit");
+    const limit = limitParam ? Number(limitParam) : 20;
+
+    let matches = scansNewestFirst;
+    if (status === "running") {
+      matches = runningScanId !== null ? [scans[runningScanId]] : [];
+    } else if (status !== null) {
+      matches = scansNewestFirst.filter((scan) => scan.status === status);
+    }
+
+    return HttpResponse.json(matches.slice(0, limit));
   }),
 
   http.get("/api/scans/:id", ({ params }) => {

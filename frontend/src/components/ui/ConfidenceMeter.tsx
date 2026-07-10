@@ -1,17 +1,11 @@
+import { confidenceFill } from "../../lib/confidence";
+
 /**
  * Confidence readout: a 46px track whose fill darkens up the confidence ladder
  * plus a two-decimal numeral. The ladder makes certainty legible down a column
  * — high confidence reads near-black, speculative reads faint. `value` is
  * clamped to [0,1]; set `showBar={false}` for the numeral alone.
  */
-
-// Fill colour climbs the ladder as confidence rises (handoff spec).
-function ladderFill(value: number): string {
-  if (value >= 0.8) return "#2A2723";
-  if (value >= 0.6) return "#57534B";
-  if (value >= 0.45) return "#8A857C";
-  return "#B4AFA6";
-}
 
 export function ConfidenceMeter({
   value,
@@ -40,7 +34,7 @@ export function ConfidenceMeter({
             className="block h-full"
             style={{
               width: `${Math.round(clamped * 100)}%`,
-              background: ladderFill(clamped),
+              background: confidenceFill(clamped),
             }}
           />
         </span>

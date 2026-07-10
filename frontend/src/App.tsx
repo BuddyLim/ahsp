@@ -3,23 +3,19 @@ import { AgencyBadge } from "./components/ui/AgencyBadge";
 import { StatusChip } from "./components/ui/StatusChip";
 import { ConfidenceMeter } from "./components/ui/ConfidenceMeter";
 import { codeForAgency } from "./lib/agencies";
-
-// Screens land in later slices; these placeholders keep the router honest and
-// give the primitives gallery (/_ui) a home for design validation.
-function Placeholder({ label }: { label: string }) {
-  return (
-    <div className="p-6 font-plex-sans text-text-secondary">
-      {label} — coming in a later slice.
-    </div>
-  );
-}
+import { ExplorerPage } from "./routes/explorer/ExplorerPage";
+import { ProjectDetailPage } from "./routes/detail/ProjectDetailPage";
+import { ScanMonitorPage } from "./routes/scan/ScanMonitorPage";
+import { ScanBlockedPage } from "./routes/scan/ScanBlockedPage";
 
 export function App() {
   return (
     <Routes>
-      <Route path="/" element={<Placeholder label="Project Explorer" />} />
-      <Route path="/projects/:id" element={<Placeholder label="Project Detail" />} />
-      <Route path="/scans/:id" element={<Placeholder label="Scan Monitor" />} />
+      <Route path="/" element={<ExplorerPage />} />
+      <Route path="/projects/:id" element={<ProjectDetailPage />} />
+      <Route path="/scans/:id" element={<ScanMonitorPage />} />
+      {/* The two outcomes of a refused start (POST /scans → 409). */}
+      <Route path="/scan/blocked/:reason" element={<ScanBlockedPage />} />
       <Route path="/_ui" element={<PrimitivesGallery />} />
     </Routes>
   );
